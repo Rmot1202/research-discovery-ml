@@ -13,7 +13,7 @@ This project looks at the machine learning inside the [Research Discovery Networ
 | Notebook, Parts 1–5 | `notebooks/RDN_ML_Final_Project.ipynb` |
 | Report | `docs/Project_Report.docx` (source `docs/Project_Report.md`) |
 | Slides | `docs/RDN_ML_Slides.pptx` |
-| Streamlit demo (extra credit) | `streamlit_app.py`; see [Streamlit](#streamlit-app) |
+| Streamlit demo (extra credit) | https://research-discovery-ml.streamlit.app/ (source `streamlit_app.py`) |
 | Trained model | `models/category_classifier.joblib` (scikit-learn Pipeline, raw text in) |
 | How the site uses ML | `docs/HOW_THE_SITE_USES_ML.md` |
 | AI use statement | `AI_USE_STATEMENT.md` |
@@ -90,6 +90,10 @@ The notebook reads the saved results, so it opens quickly. To rebuild it, run `p
 The optional script `scripts/local_postgres_embeddings.py` runs the same classifier comparison on the site's **stored** bge embeddings. It needs `DATABASE_URL` pointing to your own copy of the RDN Postgres database. It is not part of the reported results.
 
 ## Streamlit app
+
+Live: https://research-discovery-ml.streamlit.app/
+
+To run it locally:
 
 ```bash
 streamlit run streamlit_app.py
