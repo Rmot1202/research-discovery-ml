@@ -1,0 +1,5 @@
+model,selected_setting,accuracy,macro_f1,weighted_f1,top3_accuracy,any_listed_category_accuracy
+"KNN (cosine, TF-IDF)","{""n_neighbors"": 15}",0.6659,0.5687,0.6574,0.8756,0.7544
+Decision tree (SVD-256),"{""max_depth"": 15}",0.3776,0.2888,0.4009,0.5766,0.4413
+Random forest (SVD-256),"{""n_estimators"": 100, ""min_samples_leaf"": 3}",0.6165,0.491,0.6055,0.8469,0.7096
+Neural network MLP (SVD-256),"{""hidden"": 512, ""alpha"": 0.001}",0.6622,0.5629,0.6587,0.888,0.7528

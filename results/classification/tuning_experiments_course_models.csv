@@ -1,0 +1,10 @@
+model,param,fit_seconds,train_accuracy,train_macro_f1,val_accuracy,val_macro_f1,val_top3
+"KNN (cosine, TF-IDF)","{""n_neighbors"": 5}",0.1,0.9999,0.9999,0.6416,0.5573,0.8248
+"KNN (cosine, TF-IDF)","{""n_neighbors"": 15}",0.1,0.9999,0.9999,0.6651,0.5705,0.8751
+"KNN (cosine, TF-IDF)","{""n_neighbors"": 35}",0.2,0.9999,0.9999,0.6704,0.5703,0.8892
+Decision tree (SVD-256),"{""max_depth"": 15}",33.6,0.5415,0.5071,0.3774,0.2934,0.5726
+Decision tree (SVD-256),"{""max_depth"": 30}",39.2,0.6876,0.6641,0.3666,0.2777,0.5247
+Random forest (SVD-256),"{""n_estimators"": 100, ""min_samples_leaf"": 1}",90.3,0.9999,0.9999,0.6041,0.4599,0.8253
+Random forest (SVD-256),"{""n_estimators"": 100, ""min_samples_leaf"": 3}",79.9,0.9856,0.9887,0.6141,0.4941,0.8467
+Neural network MLP (SVD-256),"{""hidden"": 256, ""alpha"": 0.0001}",11.8,0.7794,0.7146,0.6556,0.5627,0.8855
+Neural network MLP (SVD-256),"{""hidden"": 512, ""alpha"": 0.001}",19.6,0.7806,0.7219,0.6637,0.5696,0.8894

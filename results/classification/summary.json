@@ -1,0 +1,89 @@
+{
+  "classes_kept": 38,
+  "classes_dropped": {
+    "cs.OS": 196,
+    "cs.GL": 56
+  },
+  "papers_used": 96910,
+  "tfidf_vocabulary": 200000,
+  "split": {
+    "train": 67837,
+    "validation": 14536,
+    "test": 14537
+  },
+  "temporal": {
+    "train_1991_2015": 67798,
+    "test_2026": 27921,
+    "same_era": {
+      "accuracy": 0.7131,
+      "macro_f1": 0.6353,
+      "weighted_f1": 0.712,
+      "top3_accuracy": 0.9198,
+      "any_listed_category_accuracy": 0.7978
+    },
+    "shifted": {
+      "accuracy": 0.566,
+      "macro_f1": 0.4472,
+      "weighted_f1": 0.5811,
+      "top3_accuracy": 0.824,
+      "any_listed_category_accuracy": 0.6608
+    },
+    "class_share_1991_2015": {
+      "cs.IT": 0.1479,
+      "cs.AI": 0.0706,
+      "cs.NI": 0.059,
+      "cs.DS": 0.0569,
+      "cs.LG": 0.0553,
+      "cs.CV": 0.0458,
+      "cs.CR": 0.0446,
+      "cs.LO": 0.0424
+    },
+    "class_share_2026": {
+      "cs.LG": 0.2146,
+      "cs.CV": 0.1509,
+      "cs.AI": 0.1217,
+      "cs.CL": 0.0894,
+      "cs.RO": 0.0729,
+      "cs.CR": 0.0387,
+      "cs.NA": 0.0282,
+      "cs.SE": 0.027
+    }
+  },
+  "final_model": {
+    "name": "TF-IDF (1-2 grams, 200k features) + logistic regression",
+    "C": 16.0,
+    "class_weight": "balanced",
+    "trained_on": 82373,
+    "test_metrics": {
+      "accuracy": 0.7024,
+      "macro_f1": 0.6319,
+      "weighted_f1": 0.7011,
+      "top3_accuracy": 0.919,
+      "any_listed_category_accuracy": 0.7929
+    }
+  },
+  "openalex_check": {
+    "papers": 19625,
+    "agreement_with_rule_mapped_label": 0.3865,
+    "rule_label_share": {
+      "cs.AI": 0.1636,
+      "cs.CR": 0.1497,
+      "cs.CV": 0.0919,
+      "cs.CY": 0.0906,
+      "cs.LG": 0.0794,
+      "cs.DS": 0.0615,
+      "cs.SE": 0.0613,
+      "cs.NI": 0.0545
+    },
+    "predicted_share": {
+      "cs.AI": 0.1368,
+      "cs.CV": 0.1303,
+      "cs.CR": 0.1225,
+      "cs.LG": 0.1018,
+      "cs.CY": 0.1002,
+      "cs.CL": 0.0564,
+      "cs.HC": 0.052,
+      "cs.SE": 0.0455
+    }
+  }
+}

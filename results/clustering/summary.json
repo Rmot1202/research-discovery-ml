@@ -1,0 +1,19 @@
+{
+  "A_site_groups": {
+    "categories": 40,
+    "example_papers": 2023,
+    "mean_loo_accuracy": 0.8394674999999999,
+    "mean_chance_accuracy": 0.204785,
+    "mean_silhouette_site": 0.044599999999999994,
+    "mean_silhouette_random": -0.016075
+  },
+  "B_reproduction_tfidf_svd": {
+    "categories": 40,
+    "subtopics": 288,
+    "median_silhouette": 0.06720000000000001,
+    "mean_nmi_secondary": 0.21471944444444446,
+    "mean_nmi_secondary_random": 0.061255555555555556,
+    "mean_seed_stability_ari": 0.500185
+  },
+  "C_mean_ari_vs_site_examples": 0.45481999999999995
+}

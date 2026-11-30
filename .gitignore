@@ -1,0 +1,10 @@
+data/pages/
+data/papers_clean.parquet
+data/*.npy
+data/emb_chunks_*/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.streamlit/secrets.toml
+data/rdn_papers.jsonl.gz
+*.pdf

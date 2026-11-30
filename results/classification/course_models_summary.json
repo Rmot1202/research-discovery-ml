@@ -1,0 +1,42 @@
+{
+  "svd_components": 256,
+  "svd_explained_variance": 0.0947,
+  "test": [
+    {
+      "model": "KNN (cosine, TF-IDF)",
+      "selected_setting": "{\"n_neighbors\": 15}",
+      "accuracy": 0.6659,
+      "macro_f1": 0.5687,
+      "weighted_f1": 0.6574,
+      "top3_accuracy": 0.8756,
+      "any_listed_category_accuracy": 0.7544
+    },
+    {
+      "model": "Decision tree (SVD-256)",
+      "selected_setting": "{\"max_depth\": 15}",
+      "accuracy": 0.3776,
+      "macro_f1": 0.2888,
+      "weighted_f1": 0.4009,
+      "top3_accuracy": 0.5766,
+      "any_listed_category_accuracy": 0.4413
+    },
+    {
+      "model": "Random forest (SVD-256)",
+      "selected_setting": "{\"n_estimators\": 100, \"min_samples_leaf\": 3}",
+      "accuracy": 0.6165,
+      "macro_f1": 0.491,
+      "weighted_f1": 0.6055,
+      "top3_accuracy": 0.8469,
+      "any_listed_category_accuracy": 0.7096
+    },
+    {
+      "model": "Neural network MLP (SVD-256)",
+      "selected_setting": "{\"hidden\": 512, \"alpha\": 0.001}",
+      "accuracy": 0.6622,
+      "macro_f1": 0.5629,
+      "weighted_f1": 0.6587,
+      "top3_accuracy": 0.888,
+      "any_listed_category_accuracy": 0.7528
+    }
+  ]
+}

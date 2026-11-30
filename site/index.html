@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching a Machine to File Research — The ML Behind the Research Discovery Network</title>
+<meta name="description" content="An interactive story about the machine learning behind the Research Discovery Network: a category classifier trained on 96,910 papers, the site's subtopic clustering and search, with a live in-browser demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ai.css">
+</head>
+<body>
+
+<header class="masthead">
+  <span class="kicker">Advanced AI · Final Project</span>
+  <nav class="progress" aria-label="Story progress"><span id="slideCount">1 / 1</span></nav>
+  <button id="notesBtn" class="pill" aria-pressed="false" title="Toggle speaker notes (N)">Speaker notes <kbd>N</kbd></button>
+</header>
+
+<main>
+
+<!-- ================= CHAPTER 1: SORTING DOTS ================= -->
+<section class="chapter" id="ch-sort" data-chapter="sort">
+  <div class="sticky"><canvas id="sortCanvas" aria-label="Each dot is one held-out test paper"></canvas><div class="dot-labels" id="sortLabels"></div></div>
+  <div class="steps">
+    <article class="step step--hero" data-step="hero">
+      <p class="eyebrow">Solving a real-world problem with machine learning · Raven Mott</p>
+      <h1>Teaching a machine to file research</h1>
+      <p class="lede">Every week, thousands of new computer science papers appear. Can a model read a title and abstract and say which field a paper belongs to, well enough to power a discovery site? And where does it get it wrong?</p>
+      <p class="hint">Scroll, or use <kbd>→</kbd> / <kbd>←</kbd> to move through the story like slides. Press <kbd>N</kbd> for speaker notes. Sister site to <a href="https://rmot1202.github.io/raven-infovis-final/" target="_blank" rel="noopener">The collection shapes the picture</a>.</p>
+      <aside class="notes">
+        <p><b>About 45 s.</b> Hi, I'm Raven. For my Advanced AI final project I took the Research Discovery Network, a site I built that collects computer science papers, and looked closely at the machine learning inside it.</p>
+        <p>The problem: new papers arrive faster than anyone can read them, and many come from sources that don't label them with a field. If a model can read the title and abstract and predict the field, the site can file, group and recommend papers automatically.</p>
+        <p>The people who benefit are students and early-career researchers who use the site to find a research area, and me, as the person who maintains it. The predicted outcome is the paper's primary arXiv category, one of 38 classes.</p>
+      </aside>
+    </article>
+
+    <article class="step" data-step="cloud">
+      <p class="eyebrow">The test</p>
+      <h2>Each dot is a paper the model never saw</h2>
+      <p>These are <b>1,200</b> papers drawn at random from the held-out test set: <b data-k="final.n_test" data-f="int">14,537</b> papers the model never touched during training or tuning.</p>
+      <p>For each one, the model reads only the title and abstract.</p>
+      <aside class="notes">
+        <p><b>About 30 s.</b> Each dot is a real paper from my test set. I split the data 70, 15, 15 before doing anything else, and the test papers stayed locked away until the final evaluation. That means everything you see on this chapter is an honest estimate of how the model behaves on new papers.</p>
+      </aside>
+    </article>
+
+    <article class="step" data-step="sorted">
+      <p class="eyebrow">The prediction</p>
+      <h2>The model files each paper</h2>
+      <p>Each paper moves to the column of the category the model predicts. The biggest columns are information theory, machine learning, computer vision and AI: the largest fields in the collection.</p>
+      <aside class="notes">
+        <p><b>About 30 s.</b> Now every paper moves to the column the model chose. You can already see the class imbalance: information theory, machine learning, vision and AI take most of the space. Information theory is big because of the historical backfill of older papers. That matters later, because a model can look accurate just by favouring the big classes.</p>
+      </aside>
+    </article>
+
+    <article class="step" data-step="check">
+      <p class="eyebrow">The answer key</p>
+      <h2><span data-k="final.test_metrics.accuracy" data-f="pct">70%</span> land in the author's own category</h2>
+      <p><span class="sw sw-ok"></span> <b>Blue</b>: the prediction matches the category the author chose. <span class="sw sw-bad"></span> <b>Vermillion</b>: it doesn't.</p>
+      <p>A model that always guessed the largest class would be right <b data-k="baseline.accuracy" data-f="pct">11%</b> of the time.</p>
+      <aside class="notes">
+        <p><b>About 40 s.</b> Here's the answer key. Blue dots match the category the author picked; vermillion ones don't. About 70 percent are right, against 11 percent for a baseline that always guesses the largest class, information theory.</p>
+        <p>Seventy percent sounds modest, but there are 38 classes and the boundaries are fuzzy. That's the next point.</p>
+      </aside>
+    </article>
+
+    <article class="step" data-step="listed">
+      <p class="eyebrow">Fuzzy borders</p>
+      <h2>Many "mistakes" are a category the author also chose</h2>
+      <p>Authors can list a paper under several categories. <span class="sw sw-near"></span> <b>Light blue</b> dots are wrong about the primary category but match one of the author's other listed categories.</p>
+      <p>Counting those, the model agrees with the author <b data-k="final.test_metrics.any_listed_category_accuracy" data-f="pct">79%</b> of the time. The right answer is in its top three <b data-k="final.test_metrics.top3" data-f="pct">92%</b> of the time.</p>
+      <aside class="notes">
+        <p><b>About 40 s.</b> A lot of the vermillion dots weren't really wrong. Authors can list a paper under several categories. A paper about learning-based robot control can be primary robotics or primary machine learning. The light blue dots are the ones where the model picked one of the author's other categories.</p>
+        <p>Counting those, it agrees with the author 79 percent of the time, and the true category is in its top three guesses 92 percent of the time. For a discovery site, a top-three suggestion is very usable.</p>
+      </aside>
+    </article>
+
+    <article class="step" data-step="confidence">
+      <p class="eyebrow">Knowing when to ask</p>
+      <h2>Low confidence flags the hard cases</h2>
+      <p>Now the dots are sorted by how sure the model was, most confident at the top. Errors pile up at the bottom: when the model is unsure, it is usually wrong.</p>
+      <p>On papers where its confidence is at least 60%, it is right <b data-k="calib.acc_hi" data-f="pct">—</b> of the time, and that covers <b data-k="calib.cov_hi" data-f="pct">—</b> of papers.</p>
+      <aside class="notes">
+        <p><b>About 40 s.</b> The same dots, now ordered by the model's confidence. The errors sink to the bottom. That's useful: the site can file confident predictions automatically and flag the uncertain ones for a person to check, or show the top three instead of one label.</p>
+      </aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 2: PIPELINE ================= -->
+<section class="chapter" id="ch-pipe" data-chapter="pipe">
+  <div class="sticky"><svg id="pipeSvg" role="img" aria-label="Diagram of the machine learning pipeline inside the Research Discovery Network"></svg></div>
+  <div class="steps">
+    <article class="step" data-step="all">
+      <p class="eyebrow">Inside the site</p>
+      <h2>Six kinds of machine learning, one website</h2>
+      <p>The <a href="https://research-discovery-network.onrender.com/" target="_blank" rel="noopener">Research Discovery Network</a> already used ML before this project. Papers flow from collection, to numbers, to groups, to scores, to search and chat.</p>
+      <aside class="notes">
+        <p><b>About 40 s.</b> This is the site as a pipeline. Papers come in from arXiv and OpenAlex. Each paper becomes numbers: a 384-dimensional sentence embedding from the bge-small model. Those numbers feed clustering into subtopics, a rarity score, a research-gap score, and search and chat. My project adds the classifier, and it evaluates the parts that were already there.</p>
+      </aside>
+    </article>
+    <article class="step" data-step="represent">
+      <p class="eyebrow">Represent</p>
+      <h2>Text becomes numbers</h2>
+      <p>The site stores a <b>384-number embedding</b> for each paper from <i class="code">bge-small-en-v1.5</i>. For this project I used <b>TF-IDF</b>: word and two-word-phrase weights. It needs no GPU, and each prediction can be explained word by word.</p>
+      <aside class="notes">
+        <p><b>About 40 s.</b> Every ML step needs text turned into numbers. The live site uses sentence embeddings. For the classifier I chose TF-IDF: each paper becomes weights over words and two-word phrases. It's fast, it's reproducible on a laptop, and I can show exactly which words pushed a prediction. Compared with Word2Vec or GloVe, which give one vector per word, the site's bge model is a small BERT-style transformer that gives one vector for the whole paper. I did not re-embed anything for this project; the embeddings stay in my local Postgres database.</p>
+      </aside>
+    </article>
+    <article class="step" data-step="classify">
+      <p class="eyebrow">Classify · new in this project</p>
+      <h2>Predict the field</h2>
+      <p>A <b>logistic regression</b> over 200,000 TF-IDF features predicts one of 38 categories, with class weights so small fields count as much as large ones.</p>
+      <aside class="notes">
+        <p><b>About 30 s.</b> This is the new component: the field classifier. Its main job is the 19,625 OpenAlex papers, which arrive without arXiv categories. I'll come back to how well that works.</p>
+      </aside>
+    </article>
+    <article class="step" data-step="group">
+      <p class="eyebrow">Group</p>
+      <h2>Find subtopics inside a field</h2>
+      <p>For each category the site runs <b>k-means</b> on the embeddings, with k = √(n / 30) capped between 2 and 10, then labels each group with its most distinctive words (c-TF-IDF).</p>
+      <aside class="notes">
+        <p><b>About 30 s.</b> Inside each field, the site clusters papers into subtopics with k-means. The number of groups grows with the square root of the paper count, capped at 10. Each group gets a label from the words that are most distinctive to it. I test whether these groups are real later.</p>
+      </aside>
+    </article>
+    <article class="step" data-step="score">
+      <p class="eyebrow">Score</p>
+      <h2>Rarity and research gaps</h2>
+      <p>The <b>Discovery Score</b> weighs topic, institution and country rarity 40 / 30 / 30. The <b>gap score</b> mixes scarcity, momentum, synthesis, isolation and concentration. These are hand-built formulas, not learned models.</p>
+      <aside class="notes">
+        <p><b>About 30 s.</b> Two scores are formulas I designed, not trained models. I'm being upfront about that, because they shape what the site recommends. They have no ground truth to test against, so in the report I list them as a limitation.</p>
+      </aside>
+    </article>
+    <article class="step" data-step="retrieve">
+      <p class="eyebrow">Retrieve and generate</p>
+      <h2>Search, then let a language model answer</h2>
+      <p>Chat finds 40 candidate papers by keywords, re-ranks them half by word overlap and half by embedding similarity, and passes the top <b>8</b> to a GPT-style language model that must cite arXiv IDs. This is retrieval-augmented generation.</p>
+      <aside class="notes">
+        <p><b>About 30 s.</b> The chat assistant is retrieval-augmented generation. It's only as good as the 8 papers it retrieves, so I measured that retrieval step directly. There's also a fine-tuning kit for a small Qwen model, which is documented in the repo but not deployed.</p>
+      </aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 3: DATA ================= -->
+<section class="chapter" id="ch-data" data-chapter="data">
+  <div class="sticky"><svg id="dataSvg" role="img" aria-label="Charts of the dataset"></svg></div>
+  <div class="steps">
+    <article class="step" data-step="years">
+      <p class="eyebrow">The dataset</p>
+      <h2>116,787 papers after cleaning</h2>
+      <p>I downloaded all <b>117,784</b> records through the site's public API: titles, abstracts, dates and categories. Nothing was missing, but <b>530</b> were duplicate titles and <b>467</b> had abstracts too short to learn from.</p>
+      <p>The years are lumpy because of how papers were collected: a historical backfill, a gap, then daily imports in 2026.</p>
+      <aside class="notes">
+        <p><b>About 45 s.</b> The data is the full Research Discovery Network database, downloaded through its public API. Titles, dates and categories had no missing values. I removed 530 duplicate titles, mostly papers that arrived from both arXiv and OpenAlex, and 467 abstracts under 20 words. That leaves 116,787 papers.</p>
+        <p>The shape over time is a collection artifact, which my InfoVis project explains: a backfill of older papers, a gap, then the daily imports in 2026. OpenAlex papers, in orange, are all from 2026.</p>
+      </aside>
+    </article>
+    <article class="step" data-step="classes">
+      <p class="eyebrow">Features and target</p>
+      <h2>A long tail of 38 classes</h2>
+      <p><b>Feature</b>: title plus abstract text. <b>Target</b>: the primary arXiv category. The largest class, information theory, has about <b>33 times</b> as many papers as the smallest one I kept. I dropped two categories with fewer than 300 papers, leaving <b>96,910</b> arXiv papers.</p>
+      <aside class="notes">
+        <p><b>About 40 s.</b> The feature is the title plus abstract. The target is the primary category, which only arXiv papers have, so the model trains on arXiv papers. The classes are very imbalanced. I dropped two categories with under 300 papers, operating systems and general literature, because there isn't enough to learn or test them reliably. 96,910 papers remain.</p>
+      </aside>
+    </article>
+    <article class="step" data-step="multi">
+      <p class="eyebrow">Why the labels are noisy</p>
+      <h2>Most papers sit in more than one field</h2>
+      <p><b data-k="multi_category_share" data-f="pct">—</b> of arXiv papers list two or more categories. The "primary" one is the author's choice, so the label itself is partly a judgment call.</p>
+      <aside class="notes">
+        <p><b>About 30 s.</b> Most papers are cross-listed. The primary category is the author's choice, and two authors could reasonably choose differently for the same paper. So some errors are unavoidable label noise, which is why I also report top-three and any-listed accuracy.</p>
+      </aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 4: MODELS ================= -->
+<section class="chapter" id="ch-models" data-chapter="models">
+  <div class="sticky"><svg id="modelSvg" role="img" aria-label="Test scores for each model"></svg><div class="chart-ctrl" id="metricCtrl" role="group" aria-label="Choose metric"></div></div>
+  <div class="steps">
+    <article class="step" data-step="baseline">
+      <p class="eyebrow">Training</p>
+      <h2>Start with a baseline</h2>
+      <p>The baseline always predicts the largest class, information theory. Its <b>macro-F1</b>, the average F1 over all 38 classes, is almost zero, which shows why accuracy alone would be misleading.</p>
+      <aside class="notes">
+        <p><b>About 30 s.</b> Every model needs something to beat. The majority-class baseline gets 11 percent accuracy and almost zero macro-F1. Macro-F1 averages over classes, so small fields count as much as large ones. It's my main metric.</p>
+      </aside>
+    </article>
+    <article class="step" data-step="nb">
+      <p class="eyebrow">Model 1</p>
+      <h2>Complement Naive Bayes</h2>
+      <p>A fast probabilistic model built for imbalanced text. A strong first step, but it treats words as independent.</p>
+      <aside class="notes"><p><b>About 20 s.</b> Complement Naive Bayes is the classic fast text model and is designed for imbalanced classes. It jumps far above the baseline.</p></aside>
+    </article>
+    <article class="step" data-step="svm">
+      <p class="eyebrow">Model 2</p>
+      <h2>Linear support vector machine</h2>
+      <p>Learns a weight for every word per class. Close to the best on accuracy, weaker on small classes, and it gives no probabilities.</p>
+      <aside class="notes"><p><b>About 20 s.</b> The linear SVM is the standard strong baseline for sparse text. Its accuracy is almost the same as the final model, but its macro-F1 is lower, and it doesn't produce probabilities, which the site needs for confidence and top-three suggestions.</p></aside>
+    </article>
+    <article class="step" data-step="lr">
+      <p class="eyebrow">Selected model</p>
+      <h2>Balanced logistic regression</h2>
+      <p>Best macro-F1 on validation and on test, with real probabilities. I chose it on the validation set, then scored it once on test.</p>
+      <p class="small">Use the buttons to compare metrics. These models were trained on the 70% training split. The final model, retrained on training plus validation, scores <span data-k="final.test_metrics.accuracy" data-f="pct">—</span> accuracy and <span data-k="final.test_metrics.macro_f1" data-f="f2">—</span> macro-F1 on the same test set.</p>
+      <aside class="notes"><p><b>About 40 s.</b> The selected model is logistic regression with balanced class weights. It won on validation macro-F1, so I picked it before looking at test. On test it has the best macro-F1, 0.63, the best top-three accuracy, and it gives probabilities. Try the buttons: accuracy barely separates the models, macro-F1 does.</p></aside>
+    </article>
+    <article class="step" data-step="course">
+      <p class="eyebrow">Course algorithms</p>
+      <h2>KNN, trees and a neural network</h2>
+      <p>I also tried the other classifiers from the course: <b>k-nearest neighbours</b> on TF-IDF, and a <b>decision tree</b>, <b>random forest</b> and small <b>neural network</b> (MLP) on a 256-number summary of the text (truncated SVD). Each was tuned on validation, then tested once.</p>
+      <p class="small" id="courseNote">Test macro-F1: KNN (k = 15) 0.57, neural network 0.56, random forest 0.49, decision tree 0.29. The SVD summary keeps 9.5% of the TF-IDF variance, which limits the tree models. The MLP's validation accuracy peaks by epoch 4 to 7 while its training loss keeps falling, so early stopping ends training.</p>
+      <aside class="notes"><p><b>About 50 s.</b> To connect with the course, I also ran KNN, a decision tree, a random forest and a one-hidden-layer neural network. Trees and the MLP can't handle 200,000 sparse columns well, so they get a 256-dimensional SVD of the TF-IDF matrix, which is latent semantic analysis. None of them beat logistic regression. The single decision tree is weakest, because one tree can only split on a few hundred features. The forest and the MLP do better but still trail the linear model, which is a common result for text.</p></aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 5: FIT ================= -->
+<section class="chapter" id="ch-fit" data-chapter="fit">
+  <div class="sticky"><svg id="fitSvg" role="img" aria-label="Learning curve and tuning experiments"></svg></div>
+  <div class="steps">
+    <article class="step" data-step="curve">
+      <p class="eyebrow">Overfitting check</p>
+      <h2>More data keeps helping</h2>
+      <p>Training on more papers raises validation macro-F1 from <b data-k="lc.first" data-f="f2">—</b> to <b data-k="lc.last" data-f="f2">—</b>. The training score stays near 1.0: the model memorises its training set.</p>
+      <aside class="notes"><p><b>About 40 s.</b> This learning curve trains the model on growing slices of the data. The training score is almost perfect at every size, which means the model can memorise its training papers. That's overfitting. But the validation score keeps climbing as I add data and hasn't flattened, so more papers would still help. The gap is expected with 200,000 features; regularisation controls it.</p></aside>
+    </article>
+    <article class="step" data-step="tuning">
+      <p class="eyebrow">Parameter experiments</p>
+      <h2>Tuning on the validation set</h2>
+      <p>Each line joins a setting's training score to its validation score. Stronger regularisation (smaller C) shrinks the gap, but also lowers validation. Balanced class weights gave the biggest single gain.</p>
+      <aside class="notes"><p><b>About 40 s.</b> These are my parameter experiments. For each setting the left end is the training score and the right end is validation. Small C means strong regularisation: less overfitting, but worse validation. The best setting was C equals 16 with balanced class weights. All of this was decided on validation only.</p></aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 6: ERRORS ================= -->
+<section class="chapter" id="ch-err" data-chapter="err">
+  <div class="sticky"><svg id="errSvg" role="img" aria-label="F1 score for each category"></svg></div>
+  <div class="steps">
+    <article class="step" data-step="perclass">
+      <p class="eyebrow">Where it does well</p>
+      <h2>Distinct vocabularies are easy</h2>
+      <p>Each dot is one category's test F1. Fields with their own words, like cryptography, robotics and vision, score highest.</p>
+      <aside class="notes"><p><b>About 30 s.</b> Per-class F1 on the test set. The model is strongest where a field has its own vocabulary: cryptography has words like adversary and protocol, robotics has manipulator and grasping, vision has images and segmentation.</p></aside>
+    </article>
+    <article class="step" data-step="weak">
+      <p class="eyebrow">Where it struggles</p>
+      <h2>Broad or overlapping fields are hard</h2>
+      <p>The weakest classes are broad umbrella fields, or ones that share vocabulary with a larger neighbour.</p>
+      <aside class="notes"><p><b>About 30 s.</b> The weakest classes are umbrellas like "other computer science", and fields that borrow vocabulary from bigger neighbours. Those are also where the label itself is most ambiguous.</p></aside>
+    </article>
+    <article class="step" data-step="pairs">
+      <p class="eyebrow">Most common mix-ups</p>
+      <h2>Errors follow real overlaps</h2>
+      <p>The biggest confusions are between fields that genuinely overlap. That's mostly label noise, not nonsense.</p>
+      <aside class="notes"><p><b>About 30 s.</b> These are the most common confusions. Many involve machine learning or AI, which overlap with nearly everything. The errors make sense to a human, which tells me the model learned real structure.</p></aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 7: SHIFT ================= -->
+<section class="chapter" id="ch-shift" data-chapter="shift">
+  <div class="sticky"><svg id="shiftSvg" role="img" aria-label="Performance under data shift"></svg></div>
+  <div class="steps">
+    <article class="step" data-step="time">
+      <p class="eyebrow">Does it hold up over time?</p>
+      <h2>Train on the past, test on 2026</h2>
+      <p>Trained only on <b data-k="temporal.train_1991_2015" data-f="int">—</b> papers from 1991–2015 and tested on <b data-k="temporal.test_2026" data-f="int">—</b> papers from 2026, macro-F1 is <b data-k="temporal_named.shift.macro_f1" data-f="f2">—</b>. On held-out papers from the same 1991–2015 years it is <b data-k="temporal_named.same.macro_f1" data-f="f2">—</b>. Topics drift: information theory led the old papers, machine learning leads 2026.</p>
+      <aside class="notes"><p><b>About 40 s.</b> A random split is optimistic, because real use means predicting future papers. So I trained only on papers from 1991 to 2015 and tested on 2026 papers, and compared that with held-out papers from the same old years. Macro-F1 drops from about 0.64 to 0.45. Part of the reason is that the field mix changed: information theory was the largest class in the old papers, while machine learning is over a fifth of 2026. That's why the model should be retrained as the collection grows.</p></aside>
+    </article>
+    <article class="step" data-step="openalex">
+      <p class="eyebrow">Does it work on the real target?</p>
+      <h2>Labelling OpenAlex papers</h2>
+      <p>OpenAlex papers have no arXiv category; the site guesses one with keyword rules. The model agrees with those rules on only <b data-k="openalex.agreement" data-f="pct">—</b> of the <b data-k="openalex.n" data-f="int">—</b> papers. Neither is ground truth, so this is agreement, not accuracy, and it shows the model is not yet ready to replace the rules without review.</p>
+      <aside class="notes"><p><b>About 40 s.</b> This is the model's real job. The 19,625 OpenAlex papers have no arXiv categories; the site currently assigns one with keyword rules. I can't measure accuracy here, because there's no true label. I can measure agreement with the rules, and it's low: 39 percent. Part of that is the rules being crude, part is that journal abstracts differ from arXiv preprints. Where they disagree, a person reading a sample is the next step, and I list that as future work.</p></aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 8: GROUPS ================= -->
+<section class="chapter" id="ch-groups" data-chapter="groups">
+  <div class="sticky"><svg id="groupSvg" role="img" aria-label="Are the site's subtopics real"></svg></div>
+  <div class="steps">
+    <article class="step" data-step="site">
+      <p class="eyebrow">Testing the site's subtopics</p>
+      <h2>Are the subtopic groups real?</h2>
+      <p>For each of the site's <b>253</b> subtopics I took its 8 example papers and asked: from the text alone, can you tell which group a paper came from? <span class="sw sw-ok"></span> site groups vs <span class="sw sw-grey"></span> chance, per category.</p>
+      <aside class="notes"><p><b>About 45 s.</b> The site's subtopic groups come from embeddings I didn't re-compute. So I tested them a different way: using only TF-IDF text, can I tell which group a paper came from? Overall it's right 84 percent of the time against about 20 percent chance. That's optimistic, because the examples are the papers closest to each group's centre, but the groups clearly reflect real differences in wording.</p></aside>
+    </article>
+    <article class="step" data-step="kscan">
+      <p class="eyebrow">Is k reasonable?</p>
+      <h2>Reproducing the clustering</h2>
+      <p>Re-clustering every category with TF-IDF and the site's rule for k, the groups were moderately stable across random seeds (ARI <b data-k="cluster_summary.B_reproduction_tfidf_svd.mean_seed_stability_ari" data-f="f2">0.50</b>). Scanning k shows no sharp best value, so the √(n/30) rule is a reasonable default.</p>
+      <aside class="notes"><p><b>About 40 s.</b> I also re-ran the site's clustering recipe on TF-IDF. Silhouette scores are low for all k, which is normal for text: topics blend into each other. There's no obvious best k, so the site's rule of thumb is reasonable, but the subtopics should be presented as a helpful map, not hard categories.</p></aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 9: RETRIEVAL ================= -->
+<section class="chapter" id="ch-ret" data-chapter="ret">
+  <div class="sticky"><svg id="retSvg" role="img" aria-label="Search recall by method"></svg></div>
+  <div class="steps">
+    <article class="step" data-step="full">
+      <p class="eyebrow">Testing search</p>
+      <h2>Can search find a known paper?</h2>
+      <p>I searched with each paper's title and checked if the paper appeared in the top 8, the number chat passes to the language model. <b>BM25</b> and the site's two-stage method find it about 95% of the time.</p>
+      <aside class="notes"><p><b>About 40 s.</b> Chat answers are only as good as the 8 retrieved papers. I tested retrieval with a known-item task: search with a paper's title and see whether that paper comes back in the top 8. With full titles, BM25 and the site's two-stage method succeed about 95 percent of the time.</p></aside>
+    </article>
+    <article class="step" data-step="short">
+      <p class="eyebrow">Real users type less</p>
+      <h2>Three keywords is much harder</h2>
+      <p>With just three keywords from the title, recall@8 drops to about <b>71%</b>. Short queries are where embedding search could help most.</p>
+      <aside class="notes"><p><b>About 30 s.</b> Real users type a few words, not whole titles. With three keywords, recall at 8 falls to about 71 percent. That's the clearest improvement target for the chat feature.</p></aside>
+    </article>
+  </div>
+</section>
+
+<!-- ================= TRY IT ================= -->
+<section class="prose explorer" id="try">
+  <div class="step" data-step="try">
+    <p class="eyebrow">Demo</p>
+    <h2>Try it: classify a paper in your browser</h2>
+    <p>Paste a title and abstract. A compact copy of the model (<span data-k="compact.features" data-f="int">20,000</span> features, test accuracy <span data-k="compact.test_metrics.accuracy" data-f="pct">—</span>) runs right here, then the page asks the live Research Discovery Network for matching subtopics, related papers and a research-gap estimate.</p>
+    <aside class="notes"><p><b>About 90 s.</b> This is the demo. I'll paste an abstract. The model runs in the browser, with no server, and shows its top five fields with probabilities, plus the words that pushed it towards its top choice. Then the page connects to my live site: it pulls the subtopics for the predicted field, related papers, and the site's research-gap score for the query. If the site is asleep or blocks the request, it falls back to a saved snapshot and says so.</p></aside>
+  </div>
+  <div class="try-grid">
+    <div class="try-input">
+      <label for="tryText" class="lbl">Title and abstract</label>
+      <textarea id="tryText" rows="9" placeholder="Paste a paper title and abstract…"></textarea>
+      <div class="try-examples" id="tryExamples" aria-label="Example papers"></div>
+      <button class="btn" id="tryBtn">Classify</button>
+    </div>
+    <div class="try-out" id="tryOut" aria-live="polite">
+      <p class="muted">Pick an example or paste text, then press Classify.</p>
+    </div>
+  </div>
+  <div class="live" id="live" hidden>
+    <div class="live-head"><h3>From the live Research Discovery Network</h3><span class="badge" id="liveBadge">connecting…</span></div>
+    <div class="live-grid">
+      <div><h4>Subtopics in <span id="liveCat">—</span></h4><ol id="liveSub" class="live-list"></ol></div>
+      <div><h4>Related papers</h4><ol id="livePapers" class="live-list"></ol></div>
+      <div><h4>Research-gap estimate</h4><div id="liveGap" class="gap-box"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COURSE MAP ================= -->
+<section class="prose">
+  <div class="step" data-step="course">
+    <p class="eyebrow">CSCI 602 · Advanced Artificial Intelligence</p>
+    <h2>Where each course topic shows up</h2>
+    <p>The project touches almost every week of the syllabus. This table points to the part of the site or the repository where each topic is used.</p>
+    <table class="rev course">
+      <thead><tr><th>Week</th><th>Topic</th><th>Where it appears in this project</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>AI vs ML</td><td>The site mixes both: hand-written keyword rules label OpenAlex papers (rule-based AI), the classifier learns the same job from data (ML). The OpenAlex chapter compares them directly.</td></tr>
+        <tr><td>2</td><td>Data, features, ML workflow</td><td>API download → cleaning (530 duplicates, 467 short abstracts) → 70/15/15 split → TF-IDF features → train → tune on validation → test once.</td></tr>
+        <tr><td>3</td><td>Supervised learning, linear models</td><td>Every classifier here is supervised: the label is the author's primary category. Logistic regression and the linear SVM are linear models over word weights.</td></tr>
+        <tr><td>4</td><td>Classification, logistic regression</td><td>The selected model: multinomial logistic regression with balanced class weights, C = 16. It also powers the in-browser demo.</td></tr>
+        <tr><td>5</td><td>K-nearest neighbours</td><td>A KNN classifier (cosine distance on TF-IDF) is one of the compared models. Nearest-centroid accuracy tests the site's subtopics, and search retrieves the nearest papers to a query.</td></tr>
+        <tr><td>6</td><td>Decision trees, random forests</td><td>A decision tree and a random forest are compared on a 256-dimension reduction of the TF-IDF features.</td></tr>
+        <tr><td>7</td><td>Evaluation and metrics</td><td>Accuracy, precision, recall, F1 (macro and weighted), top-3 accuracy, confusion matrix, learning and loss curves, recall@k for search, and parameter tuning on a validation set.</td></tr>
+        <tr><td>8</td><td>Unsupervised learning, clustering</td><td>The site's subtopics are k-means clusters with k = √(n/30). Evaluated with silhouette, NMI, seed stability (ARI) and a k scan.</td></tr>
+        <tr><td>9</td><td>Neural networks, deep learning</td><td>A small multilayer perceptron is compared, with its loss curve. The repository also documents a frozen-BERT prototype (217 papers, 68% test accuracy).</td></tr>
+        <tr><td>10</td><td>NLP and embeddings</td><td>TF-IDF (sparse word weights) vs the site's 384-number <i class="code">bge-small</i> sentence embeddings. Word2Vec and GloVe give one vector per word; bge gives one vector per paper.</td></tr>
+        <tr><td>11</td><td>Transformers, LLMs, generative AI</td><td>bge is a BERT-style encoder (reads text, outputs a vector). The chat assistant uses a GPT-style decoder that writes answers from 8 retrieved papers (RAG). The repo also has a LoRA fine-tuning kit for Qwen2.5-1.5B.</td></tr>
+        <tr><td>12</td><td>Ethics, bias, fairness</td><td>Class imbalance and small-field recall, collection and language bias, label noise, drift over time, privacy of author data. See the next section.</td></tr>
+      </tbody>
+    </table>
+    <aside class="notes"><p><b>About 60 s.</b> This slide ties the project back to the course. Week 1's rule-based AI versus machine learning is the OpenAlex comparison. Weeks 2 to 4 are the workflow and the logistic regression model. Week 5's KNN and week 6's trees and forests are comparison models. Week 7's metrics are everywhere. Week 8 is the site's k-means subtopics. Week 9 is the small neural network and the BERT prototype. Weeks 10 and 11 are embeddings, BERT versus GPT, and retrieval-augmented generation in the chat. Week 12 is the next slide.</p></aside>
+  </div>
+</section>
+
+<!-- ================= RESPONSIBLE AI + PROCESS ================= -->
+<section class="prose">
+  <div class="step" data-step="responsible">
+    <p class="eyebrow">Limitations, bias and privacy</p>
+    <h2>What this model should not be trusted with</h2>
+    <div class="grid">
+      <div><h3>Label noise</h3><p>The target is one author's choice among several valid categories. Some "errors" are disagreements, not mistakes.</p></div>
+      <div><h3>Collection bias</h3><p>Training data is arXiv only, English, and shaped by when papers were imported. Fields that publish elsewhere are under-represented, and OpenAlex papers are a different population.</p></div>
+      <div><h3>Popular fields win</h3><p>Without class weights the model favours large fields. Balanced weights help, but small fields still score lower, which could make niche work harder to find.</p></div>
+      <div><h3>Privacy</h3><p>The data is public paper metadata. Author names and affiliations are not model features, and the demo sends nothing to a server except the optional live-site lookups.</p></div>
+    </div>
+    <p><b>Improvements</b>: retrain on a rolling window to handle drift; use the stored embeddings as features; predict multiple labels instead of one; have a person review a sample of OpenAlex disagreements.</p>
+    <aside class="notes"><p><b>About 60 s.</b> Limitations. The labels are noisy because they're one author's choice. The training data is arXiv-only and shaped by my collection process. Even with class weights, small fields score lower, which matters for fairness: niche research could be harder to discover. On privacy, the data is public metadata, and author names and affiliations are never used as features. Improvements: retrain on a rolling window, use the stored embeddings, switch to multi-label prediction, and add human review for the OpenAlex papers.</p></aside>
+  </div>
+
+  <div class="step" data-step="process">
+    <p class="eyebrow">Process and AI use</p>
+    <h2>How this was made</h2>
+    <p>I built the Research Discovery Network myself. For this project I used an AI assistant (Perplexity Computer) to help write the evaluation scripts, figures, this site and the report drafts. I chose the problem, the data and the models, ran and checked every result, and the numbers on this page are read from the saved result files, not typed in by hand.</p>
+    <p>No embeddings were recomputed and no outside dataset was added: all data came from the site's own API.</p>
+    <aside class="notes"><p><b>About 30 s.</b> I want to be clear about AI use. I built the site. For this project, an AI assistant helped me write evaluation code, charts, this page and report drafts. I made the decisions and checked the results. Every number on this page is loaded from the result files the scripts produce.</p></aside>
+  </div>
+
+  <div class="step" data-step="end">
+    <p class="eyebrow">Thanks</p>
+    <h2>Read the code, run the app</h2>
+    <ul class="links">
+      <li><a href="https://github.com/Rmot1202/research-discovery-ml" target="_blank" rel="noopener">ML project repository</a>: notebook, scripts, report, slides and trained model</li>
+      <li><a href="https://research-discovery-network.onrender.com/" target="_blank" rel="noopener">Research Discovery Network</a>: the live site</li>
+      <li><a href="https://rmot1202.github.io/raven-infovis-final/" target="_blank" rel="noopener">The collection shapes the picture</a>: the sister visual story about the same data</li>
+    </ul>
+    <aside class="notes"><p><b>About 20 s.</b> Thank you. Everything is in the repository: the notebook, scripts, report, slides and the trained model. I'm happy to take questions.</p></aside>
+  </div>
+</section>
+</main>
+
+<div id="notesPanel" class="notes-panel" hidden aria-live="polite">
+  <div class="notes-panel__bar"><span id="notesTitle">Speaker notes</span><span id="notesTimer" class="timer">00:00</span><button id="notesClose" class="pill" aria-label="Close speaker notes">Close</button></div>
+  <div id="notesBody" class="notes-panel__body"></div>
+</div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="classifier.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

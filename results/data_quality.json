@@ -1,0 +1,15 @@
+{
+  "raw_records": 117784,
+  "missing_title": 0,
+  "missing_abstract": 0,
+  "missing_date": 0,
+  "missing_primary_category": 0,
+  "duplicate_ids_removed": 0,
+  "duplicate_titles_removed": 530,
+  "short_or_missing_abstract_removed": 467,
+  "clean_records": 116787,
+  "clean_by_source": {
+    "arxiv": 97162,
+    "openalex": 19625
+  }
+}

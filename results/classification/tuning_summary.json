@@ -1,0 +1,9 @@
+{
+  "classes_kept": 38,
+  "classes_dropped": {
+    "cs.OS": 196,
+    "cs.GL": 56
+  },
+  "papers_used": 96910,
+  "tfidf_vocabulary": 200000
+}
