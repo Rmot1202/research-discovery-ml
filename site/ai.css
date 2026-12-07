@@ -10,6 +10,13 @@
 .code-snippet summary { padding: 10px 14px; cursor: pointer; color: var(--blue); font-weight: 600; }
 .code-snippet pre { margin: 0; padding: 0 14px 12px; overflow-x: auto; color: var(--ink); font: 400 var(--t-xs)/1.5 ui-monospace, Menlo, monospace; }
 .code-snippet code { font: inherit; white-space: pre; }
+.steps .step > details.ml-explain, .prose details.ml-explain { padding: 0 !important; max-width: var(--card-w); }
+.ml-explain { margin-top: 10px !important; border: 1px solid var(--rule); border-radius: 6px; background: #f4f2ed !important; font: 400 var(--t-xs)/1.5 var(--sans); }
+.ml-explain summary { padding: 10px 14px; cursor: pointer; color: var(--blue); font-weight: 600; }
+.explain-body { padding: 0 14px 12px; }
+.explain-body p { margin: 8px 0; }
+.explain-body .equation { display: block; margin: 7px 0; padding: 5px 7px; border-left: 2px solid var(--blue); background: #fff; font: 500 var(--t-xs)/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.explain-body code:not(.equation) { font: 500 var(--t-xs) ui-monospace, Menlo, monospace; }
 .sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; }
 .sw-ok { background: var(--ok); } .sw-bad { background: var(--bad); } .sw-near { background: var(--near); } .sw-grey { background: var(--grey); }
 .links { padding-left: 20px; } .links li { margin: 8px 0; }
