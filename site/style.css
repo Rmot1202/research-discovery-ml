@@ -120,6 +120,8 @@ table.rev td { border-bottom: 1px solid var(--rule); padding: 8px 10px 8px 0; ve
 .timer { font-variant-numeric: tabular-nums; color: var(--orange); }
 .notes-panel__body { overflow: auto; padding: 8px 18px 16px; font: 400 var(--t-base)/1.6 var(--sans); }
 .notes-panel__body p { margin: 0 0 14px; }
+.notes-panel__body .if-asked { margin-top: 18px; padding-top: 12px; border-top: 1px solid #4a4a4a; color: #d3d0c8; font-size: .94em; }
+.notes-panel__body .if-asked b { color: #f0b64a; }
 
 .load-error { position: fixed; top: 60px; left: 16px; right: 16px; z-index: 60; background: #fff; border: 1px solid var(--orange); padding: 12px; font: 500 var(--t-sm) var(--sans); }
 
