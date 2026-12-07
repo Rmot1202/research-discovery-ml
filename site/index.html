@@ -119,54 +119,24 @@
     sublinear_tf=True,
 )</code></pre>
       </details>
-      <details class="ml-explain">
-        <summary>What does TF-IDF calculate, and why use it?</summary>
-        <div class="explain-body">
-          <p>For each word or two-word phrase, term frequency measures how often it appears in this paper; inverse document frequency downweights terms that appear in almost every paper.</p>
-          <code class="equation">tf'(t,d) = 1 + ln(count(t,d))</code>
-          <code class="equation">idf(t) = ln((1 + N) / (1 + papers_with_t)) + 1</code>
-          <code class="equation">feature(t,d) = L2_normalize(tf'(t,d) × idf(t))</code>
-          <p><b>Why this choice:</b> the result is a sparse, fast-to-train vector that works especially well for text. Words and phrases such as “ciphertext” or “neural network” can carry strong category clues, and the feature weights are inspectable. Unlike a sentence embedding, TF-IDF does not understand synonyms unless they share words.</p>
-        </div>
-      </details>
       <aside class="notes">
-        <p><b>About 50 s.</b> Every ML step needs text turned into numbers. TF-IDF gives a word more weight when it appears in this paper but is uncommon across the collection. In the equation, term frequency is log-scaled so repeating a word ten times does not make it ten times as important; inverse document frequency reduces the weight of words found in nearly every paper. I use single words and two-word phrases, stop words, and a 200,000-feature cap. It is fast and explainable, but it does not understand synonyms by itself. The live site uses bge sentence embeddings instead; I did not recompute those embeddings for this project.</p>
+        <p><b>About 60 s.</b> Every ML step needs text turned into numbers. TF-IDF combines term frequency with inverse document frequency. With the settings in the code snippet, the simplified equations are <code>tf′(t,d) = 1 + ln(count(t,d))</code> and <code>idf(t) = ln((1 + N)/(1 + papers_with_t)) + 1</code>; then the product is L2-normalized. Term frequency is log-scaled, so repeating a word ten times does not make it ten times as important. IDF reduces the weight of words found in nearly every paper. I use single words and two-word phrases, English stop words, and a 200,000-feature cap. Why use it? Sparse TF-IDF is fast for this size of text task, works well with linear classifiers, and its word weights can be inspected. Its limitation is that synonyms do not match unless they share words. The live site uses bge sentence embeddings; I did not recompute those embeddings for this project.</p>
       </aside>
     </article>
     <article class="step" data-step="classify">
       <p class="eyebrow">Classify · new in this project</p>
       <h2>Predict the field</h2>
       <p>A <b>logistic regression</b> over 200,000 TF-IDF features predicts one of 38 categories, with class weights so small fields count as much as large ones.</p>
-      <details class="ml-explain">
-        <summary>How does logistic regression turn words into a category?</summary>
-        <div class="explain-body">
-          <p>The model learns a weight for each word in each category. A positive weight pushes a paper toward that category; a negative weight pushes it away.</p>
-          <code class="equation">scoreₖ = wₖ · x + bₖ</code>
-          <code class="equation">P(category k | paper) = exp(scoreₖ) / Σⱼ exp(scoreⱼ)</code>
-          <code class="equation">prediction = category with the largest probability</code>
-          <p>The simplified training objective is:</p>
-          <code class="equation">loss = weighted cross-entropy + λ × ||W||²</code>
-          <p>Cross-entropy penalizes wrong predictions; the L2 term discourages excessively large weights. Balanced class weights are <code>n / (38 × nₖ)</code>, so each rare-class example counts more. The selected setting is <code>C = 16</code> (C is the inverse regularization strength). The probability ranking enables top-three suggestions, but confidence is not a guarantee that a prediction is correct.</p>
-          <p><b>Why logistic regression:</b> it handles large sparse word vectors efficiently, gives per-word weights that can be inspected, and outputs a score for every class. It beat the other tested models on macro-F1.</p>
-        </div>
-      </details>
       <aside class="notes">
-        <p><b>About 50 s.</b> This is the new component: the field classifier. Each category gets a linear score: add up the paper's TF-IDF features multiplied by that category's learned word weights, then pass the scores through softmax so they sum to one. The training objective is weighted cross-entropy. Balanced class weights make mistakes on rare fields count more; otherwise a model can focus on the largest fields. I chose logistic regression because it handles sparse text well, provides ranked class scores, and makes word contributions inspectable. It performed best on validation macro-F1. Its main real-world job is the 19,625 OpenAlex papers, which arrive without arXiv categories.</p>
+        <p><b>About 60 s.</b> This is the new component: the field classifier. For category <code>k</code>, it first computes <code>scoreₖ = wₖ · x + bₖ</code>, a weighted sum of the TF-IDF features plus a bias. Softmax turns all 38 scores into a probability distribution: <code>P(k|x) = exp(scoreₖ) / Σⱼ exp(scoreⱼ)</code>. The prediction is the class with the highest score. Training minimizes weighted cross-entropy plus an L2 penalty: <code>loss = -Σᵢ weight(yᵢ) log P(yᵢ|xᵢ) + λ||W||²</code>. Cross-entropy penalizes wrong predictions; L2 discourages huge weights and helps limit overfitting. Balanced class weight is <code>n / (38 × nₖ)</code>, so examples from smaller categories count more. <code>C=16</code> controls inverse regularization strength: higher C means a weaker penalty. Why logistic regression? It handles sparse text efficiently, gives inspectable word weights and a probability for each category, which supports top-three suggestions. It had the best validation macro-F1. Those scores help rank suggestions, but are not a guarantee of certainty. Its real-world target is the 19,625 OpenAlex papers without arXiv labels.</p>
       </aside>
     </article>
     <article class="step" data-step="group">
       <p class="eyebrow">Group</p>
       <h2>Find subtopics inside a field</h2>
       <p>For each category the site runs <b>k-means</b> on the embeddings, with k = √(n / 30) capped between 2 and 10, then labels each group with its most distinctive words (c-TF-IDF).</p>
-      <details class="ml-explain">
-        <summary>What is k-means optimizing, and why cluster?</summary>
-        <div class="explain-body">
-          <code class="equation">minimize Σᵢ minⱼ ||paper_vectorᵢ − centerⱼ||²</code>
-          <p>K-means repeatedly assigns each paper to its nearest center, then moves each center to the average of its assigned papers. It is <b>unsupervised</b>: no subtopic labels are needed. It gives the site a useful map of recurring themes inside a broad field. The groups are a navigational aid, not objectively correct boundaries—papers and topics can overlap.</p>
-        </div>
-      </details>
       <aside class="notes">
-        <p><b>About 40 s.</b> Inside each field, the site uses k-means to group papers without needing subtopic labels. The equation says: choose centers so every paper is close to its nearest center. The number of groups grows with the square root of the paper count, capped at 10. Distinctive words label each group. This helps people navigate a broad field, but the groups are one useful partition, not fixed truths; I test their stability later.</p>
+        <p><b>About 50 s.</b> Inside each field, the site uses k-means to group papers without subtopic labels, so this is unsupervised learning. Its objective is <code>minimize Σᵢ minⱼ ||xᵢ − μⱼ||²</code>: choose cluster centers so every paper vector is close to its nearest center. The algorithm alternates between assigning papers to centers and recomputing each center as the average of its members. The site sets k from the paper count, capped at 10, and labels groups with distinctive words. Why use it? It gives students a navigable map of recurring themes inside a broad field. These are useful groupings, not objectively correct boundaries; topics overlap and I test stability later.</p>
       </aside>
     </article>
     <article class="step" data-step="score">
@@ -181,16 +151,8 @@
       <p class="eyebrow">Retrieve and generate</p>
       <h2>Search, then let a language model answer</h2>
       <p>Chat finds 40 candidate papers by keywords, re-ranks them half by word overlap and half by embedding similarity, and passes the top <b>8</b> to a GPT-style language model that must cite arXiv IDs. This is retrieval-augmented generation.</p>
-      <details class="ml-explain">
-        <summary>Why retrieve first? How is relevance scored?</summary>
-        <div class="explain-body">
-          <p>BM25 gives more credit when query words appear in a paper, while downweighting words common across the whole collection. The site then blends lexical relevance with semantic similarity:</p>
-          <code class="equation">hybrid = 0.5 × normalized_BM25 + 0.5 × cosine(query, paper)</code>
-          <p>Only the top 8 papers are sent to the language model. Retrieval grounds the answer in sources it can cite; if the search misses a useful paper, the generator cannot cite it. That's why the notebook measures Recall@8, not just how fluent the generated answer sounds.</p>
-        </div>
-      </details>
       <aside class="notes">
-        <p><b>About 40 s.</b> The chat assistant is retrieval-augmented generation. First, BM25 ranks papers whose words match the question; then the site blends that lexical score with semantic similarity from embeddings. Only the top eight papers go into the language model's prompt. This limits unsupported answers and provides citations, but the model cannot use a relevant paper the retrieval stage failed to find. That's why the notebook measures Recall@8 directly. There's also a fine-tuning kit for a small Qwen model, documented in the repository but not deployed.</p>
+        <p><b>About 50 s.</b> The chat assistant is retrieval-augmented generation. BM25 ranks papers by query-term relevance, rewarding useful matches and downweighting common words. The site retrieves 40 candidates, then combines two signals: <code>hybrid = 0.5 × normalized_BM25 + 0.5 × cosine(query, paper)</code>. BM25 catches literal vocabulary; cosine similarity can catch related meanings. Only the top eight papers go into the language model prompt. Why retrieve first? It grounds the generated answer in sources that can be cited. But if retrieval misses a useful paper, the language model cannot cite it—so the notebook measures Recall@8 directly. There is also a Qwen fine-tuning kit in the repository, but it is not deployed.</p>
       </aside>
     </article>
   </div>
@@ -244,59 +206,35 @@ print(f"arXiv papers: {len(arx):,}")</code></pre>
       <p class="eyebrow">Training</p>
       <h2>Start with a baseline</h2>
       <p>The baseline always predicts the largest class, information theory. Its <b>macro-F1</b>, the average F1 over all 38 classes, is almost zero, which shows why accuracy alone would be misleading.</p>
-      <details class="ml-explain">
-        <summary>What does macro-F1 mean? Show me the equation.</summary>
-        <div class="explain-body">
-          <p>For one category, <b>precision</b> asks “when the model predicts this category, how often is it right?” <b>Recall</b> asks “of the papers truly in this category, how many did it find?” TP means true positives, FP false positives, and FN false negatives.</p>
-          <code class="equation">precision = TP / (TP + FP) · recall = TP / (TP + FN)</code>
-          <code class="equation">F1ₖ = 2 × precisionₖ × recallₖ / (precisionₖ + recallₖ)</code>
-          <code class="equation">Macro-F1 = (F1₁ + F1₂ + … + F1₃₈) / 38</code>
-          <p><b>Macro</b> means calculate F1 separately for every category, then give each category equal weight in the average—regardless of how many papers it has. For example, class scores 0.90, 0.60 and 0.30 average to 0.60. Accuracy counts correct papers overall, so large classes dominate it. Here the majority guess gets 11% accuracy but only 0.005 macro-F1: it mostly ignores the other 37 fields.</p>
-        </div>
-      </details>
       <aside class="notes">
-        <p><b>About 50 s.</b> Every model needs something to beat. Accuracy is the share of all papers predicted exactly right. But classes are very uneven, so a model can get 11 percent accuracy by always saying Information Theory. For one category, a true positive is a correctly found paper, a false positive is incorrectly assigned to it, and a false negative is a missed paper. Precision is TP divided by TP plus FP; recall is TP divided by TP plus FN. F1 is the harmonic mean of precision and recall. Macro-F1 calculates F1 separately for all 38 categories, then averages those 38 values equally. That is why the majority guess has nearly zero macro-F1: it completely misses most fields. I use macro-F1 as the main score because the small fields matter too.</p>
+        <p><b>About 60 s.</b> Every model needs something to beat. Accuracy is the share of papers predicted exactly right, but it can hide poor performance on small categories. Here is the full metric chain. TP means true positives (correctly found members of this category), FP false positives (papers incorrectly put in it), and FN false negatives (members it missed). <code>precision = TP/(TP+FP)</code>; <code>recall = TP/(TP+FN)</code>. Precision asks, “When I predict this class, how often am I right?” Recall asks, “Of all papers actually in this class, how many did I find?” <code>F1ₖ = 2 × precisionₖ × recallₖ / (precisionₖ + recallₖ)</code>, the harmonic mean, stays low if either precision or recall is low. Then <code>Macro-F1 = (F1₁ + F1₂ + … + F1₃₈) / 38</code>. “Macro” means every category gets equal weight regardless of its size. For example, F1 values 0.90, 0.60 and 0.30 average to 0.60. The majority baseline gets 11% accuracy but only 0.005 macro-F1 because it mostly ignores the other 37 categories. That is why macro-F1 is my primary metric.</p>
       </aside>
     </article>
     <article class="step" data-step="nb">
       <p class="eyebrow">Model 1</p>
       <h2>Complement Naive Bayes</h2>
       <p>A fast probabilistic model built for imbalanced text. A strong first step, but it treats words as independent.</p>
-      <aside class="notes"><p><b>About 20 s.</b> Complement Naive Bayes is the classic fast text model and is designed for imbalanced classes. It jumps far above the baseline.</p></aside>
+      <aside class="notes"><p><b>About 35 s.</b> Complement Naive Bayes is a fast probabilistic baseline designed for text and useful with imbalanced classes. In simplified form, it scores a class from its prior and the word likelihoods: <code>score(c|x) ≈ log P(c) + Σₜ count(t,x) log P(t|c)</code>. “Naive” means it treats word features as if they contribute independently, even though phrases can be related. The complement version estimates evidence using the other classes, which helps with imbalance. It is quick and provides a useful benchmark, but here it trails logistic regression on macro-F1.</p></aside>
     </article>
     <article class="step" data-step="svm">
       <p class="eyebrow">Model 2</p>
       <h2>Linear support vector machine</h2>
       <p>Learns a weight for every word per class. Close to the best on accuracy, weaker on small classes, and it gives no probabilities.</p>
-      <details class="ml-explain">
-        <summary>Why compare an SVM and Naive Bayes?</summary>
-        <div class="explain-body">
-          <p><b>Complement Naive Bayes</b> is a fast text baseline. It estimates how words relate to each class, using the other classes to reduce imbalance effects. Its simplifying assumption is that words contribute independently.</p>
-          <p><b>Linear SVM</b> learns category boundaries with the widest possible margin between classes. Linear SVMs are strong on high-dimensional sparse text, but this implementation's decision scores are not probabilities. Logistic regression was a better fit for this product because top-three ranking and confidence are part of the user experience.</p>
-        </div>
-      </details>
-      <aside class="notes"><p><b>About 20 s.</b> The linear SVM is the standard strong baseline for sparse text. Its accuracy is almost the same as the final model, but its macro-F1 is lower, and it doesn't produce probabilities, which the site needs for confidence and top-three suggestions.</p></aside>
+      <aside class="notes"><p><b>About 35 s.</b> A linear support vector machine learns a boundary between categories with the widest margin it can manage. Its class decision is a weighted feature score, <code>scoreₖ = wₖ · x + bₖ</code>; the class with the strongest score wins. Linear SVMs are often strong on sparse, high-dimensional text. This one has accuracy close to logistic regression, but lower macro-F1, and its decision scores are not probabilities. That makes top-three ranking and confidence harder, so logistic regression is a better fit for this product. Complement Naive Bayes, the previous model, is a fast probabilistic benchmark with a simplifying independence assumption.</p></aside>
     </article>
     <article class="step" data-step="lr">
       <p class="eyebrow">Selected model</p>
       <h2>Balanced logistic regression</h2>
       <p>Best macro-F1 on validation and on test, with real probabilities. I chose it on the validation set, then scored it once on test.</p>
       <p class="small">Use the buttons to compare metrics. These models were trained on the 70% training split. The final model, retrained on training plus validation, scores <span data-k="final.test_metrics.accuracy" data-f="pct">—</span> accuracy and <span data-k="final.test_metrics.macro_f1" data-f="f2">—</span> macro-F1 on the same test set.</p>
-      <aside class="notes"><p><b>About 50 s.</b> The selected model is logistic regression with balanced class weights. For each class it calculates a weighted sum of the TF-IDF features, then softmax converts those class scores into a probability distribution. Training minimizes cross-entropy plus an L2 penalty; class weights make rare-field errors matter more, and the penalty helps control overfitting. It won on validation macro-F1, so I picked it before looking at test. On test it has the best macro-F1, 0.63, and a useful top-three ranking. The numbers are scores, not certainty: lower confidence should invite review. Try the buttons: accuracy barely separates the models, macro-F1 does.</p></aside>
+      <aside class="notes"><p><b>About 50 s.</b> The selected model is multinomial logistic regression with balanced class weights. For each class it calculates a weighted sum of the TF-IDF features, then softmax converts those scores into probabilities: <code>P(k|x) = exp(scoreₖ) / Σⱼ exp(scoreⱼ)</code>. Training minimizes weighted cross-entropy plus an L2 penalty; weights make rare-field errors matter more, and the penalty helps control overfitting. Validation macro-F1 was 0.623 for this model, versus 0.616 for the SVM and 0.539 for Naive Bayes, so I selected it before looking at test. It scores about 0.63 test macro-F1 and supports useful top-three ranking. Probabilities are ranking/confidence signals, not certainty. Try the buttons: accuracy barely separates the models; macro-F1 does.</p></aside>
     </article>
     <article class="step" data-step="course">
       <p class="eyebrow">Course algorithms</p>
       <h2>KNN, trees and a neural network</h2>
       <p>I also tried the other classifiers from the course: <b>k-nearest neighbours</b> on TF-IDF, and a <b>decision tree</b>, <b>random forest</b> and small <b>neural network</b> (MLP) on a 256-number summary of the text (truncated SVD). Each was tuned on validation, then tested once.</p>
       <p class="small" id="courseNote">Test macro-F1: KNN (k = 15) 0.57, neural network 0.56, random forest 0.49, decision tree 0.29. The SVD summary keeps 9.5% of the TF-IDF variance, which limits the tree models. The MLP's validation accuracy peaks by epoch 4 to 7 while its training loss keeps falling, so early stopping ends training.</p>
-      <details class="ml-explain">
-        <summary>What do these other algorithms do, and why did they score lower?</summary>
-        <div class="explain-body">
-          <p><b>KNN</b> labels a paper from the categories of its nearest papers; it is intuitive but can follow whichever classes dominate the neighborhood. A <b>decision tree</b> makes a sequence of feature-based splits; a single tree is easy to understand but overfits. A <b>random forest</b> averages many trees, reducing the instability of any one tree.</p>
-          <p>The <b>MLP neural network</b> learns nonlinear combinations of features through hidden layers (for example, <code>h = ReLU(Wx + b)</code>). Trees and the MLP cannot work efficiently with 200,000 sparse TF-IDF columns, so I first compressed them to 256 SVD dimensions. That compression discards information. On this dataset, the linear model over the original word features won on macro-F1.</p>
-        </div>
-      </details>
-      <aside class="notes"><p><b>About 50 s.</b> To connect with the course, I also ran KNN, a decision tree, a random forest and a one-hidden-layer neural network. Trees and the MLP can't handle 200,000 sparse columns well, so they get a 256-dimensional SVD of the TF-IDF matrix, which is latent semantic analysis. None of them beat logistic regression. The single decision tree is weakest, because one tree can only split on a few hundred features. The forest and the MLP do better but still trail the linear model, which is a common result for text.</p></aside>
+      <aside class="notes"><p><b>About 60 s.</b> Here are the course algorithms and why they were included. K-nearest neighbours predicts from the closest papers; it is simple, but the result depends on which categories dominate a paper's local neighbourhood. A decision tree asks a sequence of feature questions; it is interpretable but one tree overfits easily. A random forest averages many trees to reduce that instability. The MLP learns nonlinear feature combinations in hidden layers, for example <code>h = ReLU(Wx+b)</code>. The downside is that trees and the MLP do not handle 200,000 sparse TF-IDF columns efficiently, so I compressed the text to 256 SVD dimensions first. That is a lossy representation. None beat logistic regression on macro-F1; the linear model could use the original informative word features directly.</p></aside>
     </article>
   </div>
 </section>
@@ -315,14 +253,7 @@ print(f"arXiv papers: {len(arx):,}")</code></pre>
       <p class="eyebrow">Parameter experiments</p>
       <h2>Tuning on the validation set</h2>
       <p>Each line joins a setting's training score to its validation score. Stronger regularisation (smaller C) shrinks the gap, but also lowers validation. Balanced class weights gave the biggest single gain.</p>
-      <details class="ml-explain">
-        <summary>Why split into train, validation and test?</summary>
-        <div class="explain-body">
-          <p><b>Train</b> is where the model learns its word weights. <b>Validation</b> is where I compare settings such as C and class weights; it guides decisions but does not fit the final test result. <b>Test</b> is held back until the choices are finished, then used once for an honest estimate on unseen papers.</p>
-          <p>If I tuned against the test set repeatedly, I would gradually tailor the model to those exact papers and make the score look better than future performance. Stratification keeps every category represented in each split.</p>
-        </div>
-      </details>
-      <aside class="notes"><p><b>About 40 s.</b> These are my parameter experiments. For each setting the left end is the training score and the right end is validation. Small C means strong regularisation: less overfitting, but worse validation. The best setting was C equals 16 with balanced class weights. All of this was decided on validation only.</p></aside>
+      <aside class="notes"><p><b>About 60 s.</b> The data was stratified into 70% training, 15% validation and 15% test. Training data is where the model learns weights. Validation is where I compare C and class weights; it guides the choice but is not used to report the final result. Test is held back until those decisions are done and scored once, to estimate performance on unseen papers. If I kept tuning against test, I would tailor the model to those papers and overstate future performance. Smaller C means stronger regularization: it penalizes large coefficients more, which can reduce overfitting but can also underfit. Balanced weights help small categories matter. The best validation setting was C=16 with balanced weights.</p></aside>
     </article>
   </div>
 </section>
