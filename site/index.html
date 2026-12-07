@@ -206,6 +206,12 @@ print(f"arXiv papers: {len(arx):,}")</code></pre>
       <p class="eyebrow">Training</p>
       <h2>Start with a baseline</h2>
       <p>The baseline always predicts the largest class, information theory. Its <b>macro-F1</b>, the average F1 over all 38 classes, is almost zero, which shows why accuracy alone would be misleading.</p>
+      <details class="code-snippet">
+        <summary>Training code · scripts/03_classify.py · majority baseline</summary>
+        <pre><code>baseline = DummyClassifier(strategy="most_frequent")
+baseline.fit(X_train, y_train)
+pred = baseline.predict(X_test)</code></pre>
+      </details>
       <aside class="notes">
         <p><b>About 60 s.</b> Every model needs something to beat. Accuracy is the share of papers predicted exactly right, but it can hide poor performance on small categories. Here is the full metric chain. TP means true positives (correctly found members of this category), FP false positives (papers incorrectly put in it), and FN false negatives (members it missed). <code>precision = TP/(TP+FP)</code>; <code>recall = TP/(TP+FN)</code>. Precision asks, “When I predict this class, how often am I right?” Recall asks, “Of all papers actually in this class, how many did I find?” <code>F1ₖ = 2 × precisionₖ × recallₖ / (precisionₖ + recallₖ)</code>, the harmonic mean, stays low if either precision or recall is low. Then <code>Macro-F1 = (F1₁ + F1₂ + … + F1₃₈) / 38</code>. “Macro” means every category gets equal weight regardless of its size. For example, F1 values 0.90, 0.60 and 0.30 average to 0.60. The majority baseline gets 11% accuracy but only 0.005 macro-F1 because it mostly ignores the other 37 categories. That is why macro-F1 is my primary metric.</p>
       </aside>
@@ -214,27 +220,69 @@ print(f"arXiv papers: {len(arx):,}")</code></pre>
       <p class="eyebrow">Model 1</p>
       <h2>Complement Naive Bayes</h2>
       <p>A fast probabilistic model built for imbalanced text. A strong first step, but it treats words as independent.</p>
-      <aside class="notes"><p><b>About 35 s.</b> Complement Naive Bayes is a fast probabilistic baseline designed for text and useful with imbalanced classes. In simplified form, it scores a class from its prior and the word likelihoods: <code>score(c|x) ≈ log P(c) + Σₜ count(t,x) log P(t|c)</code>. “Naive” means it treats word features as if they contribute independently, even though phrases can be related. The complement version estimates evidence using the other classes, which helps with imbalance. It is quick and provides a useful benchmark, but here it trails logistic regression on macro-F1.</p></aside>
+      <details class="code-snippet">
+        <summary>Model 1 code · scripts/03_classify.py · Complement Naive Bayes</summary>
+        <pre><code>nb = ComplementNB(alpha=0.1)
+nb.fit(X_train, y_train)
+scores = nb.predict_proba(X_val)</code></pre>
+      </details>
+      <aside class="notes"><p><b>About 40 s.</b> This code fits Complement Naive Bayes on the training TF-IDF matrix, then scores validation papers. In simplified form, it scores a class from its prior and word likelihoods: <code>score(c|x) ≈ log P(c) + Σₜ count(t,x) log P(t|c)</code>. “Naive” means it treats word features as if they contribute independently, even though phrases can be related. The complement version estimates evidence using the other classes, which helps with imbalance; <code>alpha=0.1</code> is light smoothing so unseen word counts do not cause zero probabilities. It is fast and provides a useful benchmark, but trails logistic regression on macro-F1.</p></aside>
     </article>
     <article class="step" data-step="svm">
       <p class="eyebrow">Model 2</p>
       <h2>Linear support vector machine</h2>
       <p>Learns a weight for every word per class. Close to the best on accuracy, weaker on small classes, and it gives no probabilities.</p>
-      <aside class="notes"><p><b>About 35 s.</b> A linear support vector machine learns a boundary between categories with the widest margin it can manage. Its class decision is a weighted feature score, <code>scoreₖ = wₖ · x + bₖ</code>; the class with the strongest score wins. Linear SVMs are often strong on sparse, high-dimensional text. This one has accuracy close to logistic regression, but lower macro-F1, and its decision scores are not probabilities. That makes top-three ranking and confidence harder, so logistic regression is a better fit for this product. Complement Naive Bayes, the previous model, is a fast probabilistic benchmark with a simplifying independence assumption.</p></aside>
+      <details class="code-snippet">
+        <summary>Model 2 code · scripts/03_classify.py · linear SVM</summary>
+        <pre><code>svm = LinearSVC(C=1.0)
+svm.fit(X_train, y_train)
+scores = svm.decision_function(X_val)</code></pre>
+      </details>
+      <aside class="notes"><p><b>About 40 s.</b> This code fits a linear support vector machine to the same training features and reads its decision scores on validation data. It learns a boundary between categories with the widest margin it can manage. A class decision is a weighted feature score, <code>scoreₖ = wₖ · x + bₖ</code>; the class with the strongest score wins. Linear SVMs are often strong on sparse, high-dimensional text. This one has accuracy close to logistic regression, but lower macro-F1, and its decision scores are not probabilities. That makes top-three ranking and confidence harder, so logistic regression is a better fit for this product. Complement Naive Bayes, the previous model, is a fast probabilistic benchmark with a simplifying independence assumption.</p></aside>
     </article>
     <article class="step" data-step="lr">
       <p class="eyebrow">Selected model</p>
       <h2>Balanced logistic regression</h2>
       <p>Best macro-F1 on validation and on test, with real probabilities. I chose it on the validation set, then scored it once on test.</p>
       <p class="small">Use the buttons to compare metrics. These models were trained on the 70% training split. The final model, retrained on training plus validation, scores <span data-k="final.test_metrics.accuracy" data-f="pct">—</span> accuracy and <span data-k="final.test_metrics.macro_f1" data-f="f2">—</span> macro-F1 on the same test set.</p>
-      <aside class="notes"><p><b>About 50 s.</b> The selected model is multinomial logistic regression with balanced class weights. For each class it calculates a weighted sum of the TF-IDF features, then softmax converts those scores into probabilities: <code>P(k|x) = exp(scoreₖ) / Σⱼ exp(scoreⱼ)</code>. Training minimizes weighted cross-entropy plus an L2 penalty; weights make rare-field errors matter more, and the penalty helps control overfitting. Validation macro-F1 was 0.623 for this model, versus 0.616 for the SVM and 0.539 for Naive Bayes, so I selected it before looking at test. It scores about 0.63 test macro-F1 and supports useful top-three ranking. Probabilities are ranking/confidence signals, not certainty. Try the buttons: accuracy barely separates the models; macro-F1 does.</p></aside>
+      <details class="code-snippet">
+        <summary>Model 3 code · scripts/03_classify.py · balanced logistic regression</summary>
+        <pre><code>lr = LogisticRegression(
+    C=16.0, class_weight="balanced", max_iter=300
+)
+lr.fit(X_train, y_train)
+probabilities = lr.predict_proba(X_val)</code></pre>
+      </details>
+      <aside class="notes"><p><b>About 60 s.</b> This code fits multinomial logistic regression with balanced class weights and then obtains one probability per category for each validation paper. For each class it calculates a weighted sum of the TF-IDF features, then softmax converts those scores into probabilities: <code>P(k|x) = exp(scoreₖ) / Σⱼ exp(scoreⱼ)</code>. Training minimizes weighted cross-entropy plus an L2 penalty; weights make rare-field errors matter more, and the penalty helps control overfitting. <code>C</code> is inverse regularization strength: at 16, the penalty is weaker than at C=1. It won on validation macro-F1, 0.623 versus 0.616 for SVM and 0.539 for Naive Bayes, so I selected it before looking at test. It scores about 0.63 test macro-F1 and supports useful top-three ranking. Probabilities are ranking/confidence signals, not certainty. Try the buttons: accuracy barely separates the models; macro-F1 does.</p></aside>
     </article>
     <article class="step" data-step="course">
       <p class="eyebrow">Course algorithms</p>
       <h2>KNN, trees and a neural network</h2>
       <p>I also tried the other classifiers from the course: <b>k-nearest neighbours</b> on TF-IDF, and a <b>decision tree</b>, <b>random forest</b> and small <b>neural network</b> (MLP) on a 256-number summary of the text (truncated SVD). Each was tuned on validation, then tested once.</p>
       <p class="small" id="courseNote">Test macro-F1: KNN (k = 15) 0.57, neural network 0.56, random forest 0.49, decision tree 0.29. The SVD summary keeps 9.5% of the TF-IDF variance, which limits the tree models. The MLP's validation accuracy peaks by epoch 4 to 7 while its training loss keeps falling, so early stopping ends training.</p>
-      <aside class="notes"><p><b>About 60 s.</b> Here are the course algorithms and why they were included. K-nearest neighbours predicts from the closest papers; it is simple, but the result depends on which categories dominate a paper's local neighbourhood. A decision tree asks a sequence of feature questions; it is interpretable but one tree overfits easily. A random forest averages many trees to reduce that instability. The MLP learns nonlinear feature combinations in hidden layers, for example <code>h = ReLU(Wx+b)</code>. The downside is that trees and the MLP do not handle 200,000 sparse TF-IDF columns efficiently, so I compressed the text to 256 SVD dimensions first. That is a lossy representation. None beat logistic regression on macro-F1; the linear model could use the original informative word features directly.</p></aside>
+      <details class="code-snippet">
+        <summary>Course-model code · KNN, tree, forest and MLP</summary>
+        <pre><code>svd = TruncatedSVD(n_components=256).fit(X_train)
+scaler = StandardScaler().fit(svd.transform(X_train))
+Z_train = scaler.transform(svd.transform(X_train))
+
+knn = KNeighborsClassifier(
+    n_neighbors=15, metric="cosine", weights="distance"
+).fit(X_train, y_train)
+tree = DecisionTreeClassifier(
+    max_depth=15, min_samples_leaf=5, class_weight="balanced",
+    random_state=42
+).fit(Z_train, y_train)
+forest = RandomForestClassifier(
+    n_estimators=100, min_samples_leaf=3, max_features="sqrt",
+    class_weight="balanced_subsample", random_state=42
+).fit(Z_train, y_train)
+mlp = MLPClassifier(
+    hidden_layer_sizes=(512,), alpha=0.001,
+    early_stopping=True, max_iter=60, random_state=42
+).fit(Z_train, y_train)</code></pre>
+      </details>
+      <aside class="notes"><p><b>About 70 s.</b> Here are the course algorithms and why they were included. K-nearest neighbours predicts from the closest papers; it is simple, but the result depends on which categories dominate a paper's local neighbourhood. A decision tree asks a sequence of feature questions; it is interpretable but one tree overfits easily. A random forest averages many trees to reduce that instability. The MLP learns nonlinear feature combinations in hidden layers, for example <code>h = ReLU(Wx+b)</code>. The code compresses the original sparse TF-IDF vectors to 256 dimensions for trees and the MLP because those algorithms do not handle 200,000 sparse columns efficiently; the compression is lossy. KNN still uses the original TF-IDF with cosine distance. The MLP uses early stopping when validation stops improving. None beat logistic regression on macro-F1; the linear model could use the original informative word features directly.</p></aside>
     </article>
   </div>
 </section>
@@ -247,13 +295,36 @@ print(f"arXiv papers: {len(arx):,}")</code></pre>
       <p class="eyebrow">Overfitting check</p>
       <h2>More data keeps helping</h2>
       <p>Training on more papers raises validation macro-F1 from <b data-k="lc.first" data-f="f2">—</b> to <b data-k="lc.last" data-f="f2">—</b>. The training score stays near 1.0: the model memorises its training set.</p>
-      <aside class="notes"><p><b>About 40 s.</b> This learning curve trains the model on growing slices of the data. The training score is almost perfect at every size, which means the model can memorise its training papers. That's overfitting. But the validation score keeps climbing as I add data and hasn't flattened, so more papers would still help. The gap is expected with 200,000 features; regularisation controls it.</p></aside>
+      <details class="code-snippet">
+        <summary>Training code · scripts/03b_final_model.py · learning curve</summary>
+        <pre><code>for fraction in (0.03, 0.10, 0.30, 1.0):
+    take = order[:int(len(order) * fraction)]
+    model.fit(X_train[take], y_train[take])
+    train_f1 = f1_score(y_train[take], model.predict(X_train[take]),
+                        average="macro")
+    val_f1 = f1_score(y_val, model.predict(X_val), average="macro")</code></pre>
+      </details>
+      <aside class="notes"><p><b>About 50 s.</b> This code repeatedly fits the same model on increasing fractions of training data, then measures macro-F1 on both the training subset and the unchanged validation set. The training score is almost perfect at every size, which means the model can memorize its training papers: that is overfitting/high variance. Validation climbs from 0.355 to 0.624 and has not flattened, so more labelled data—especially new and rare-field examples—would likely help. A model that was underfitting would score poorly even on training data.</p></aside>
     </article>
     <article class="step" data-step="tuning">
       <p class="eyebrow">Parameter experiments</p>
       <h2>Tuning on the validation set</h2>
       <p>Each line joins a setting's training score to its validation score. Stronger regularisation (smaller C) shrinks the gap, but also lowers validation. Balanced class weights gave the biggest single gain.</p>
-      <aside class="notes"><p><b>About 60 s.</b> The data was stratified into 70% training, 15% validation and 15% test. Training data is where the model learns weights. Validation is where I compare C and class weights; it guides the choice but is not used to report the final result. Test is held back until those decisions are done and scored once, to estimate performance on unseen papers. If I kept tuning against test, I would tailor the model to those papers and overstate future performance. Smaller C means stronger regularization: it penalizes large coefficients more, which can reduce overfitting but can also underfit. Balanced weights help small categories matter. The best validation setting was C=16 with balanced weights.</p></aside>
+      <details class="code-snippet">
+        <summary>Training code · scripts/03_classify.py · validation tuning</summary>
+        <pre><code>results = []
+for C, weight in [(4.0, None), (16.0, None),
+                  (16.0, "balanced")]:
+    model = LogisticRegression(
+        C=C, class_weight=weight, max_iter=300
+    ).fit(X_train, y_train)
+    val_f1 = f1_score(y_val, model.predict(X_val),
+                      average="macro")
+    results.append({"C": C, "weight": weight,
+                    "val_macro_f1": val_f1})
+best = max(results, key=lambda row: row["val_macro_f1"])</code></pre>
+      </details>
+      <aside class="notes"><p><b>About 70 s.</b> This snippet loops over candidate regularization strengths and class-weight settings. Each model learns only from the training split; validation macro-F1 decides which setting to keep. The full workflow uses a stratified 70/15/15 split: training teaches weights, validation compares choices, and test is held back until the end and scored once. That avoids tuning to the test set and overstating performance. Smaller C means stronger L2 regularization, discouraging large coefficients; this can reduce overfitting but can also underfit. Balanced class weights make the rare categories matter more. The best validation setting was C=16 with balanced weights.</p></aside>
     </article>
   </div>
 </section>
