@@ -108,8 +108,19 @@
       <p class="eyebrow">Represent</p>
       <h2>Text becomes numbers</h2>
       <p>The site stores a <b>384-number embedding</b> for each paper from <i class="code">bge-small-en-v1.5</i>. For this project I used <b>TF-IDF</b>: word and two-word-phrase weights. It needs no GPU, and each prediction can be explained word by word.</p>
+      <details class="code-snippet">
+        <summary>Notebook feature setup · shared TF-IDF helper</summary>
+        <pre><code>TfidfVectorizer(
+    stop_words="english",
+    ngram_range=(1, 2),
+    min_df=3,
+    max_df=0.5,
+    max_features=200_000,
+    sublinear_tf=True,
+)</code></pre>
+      </details>
       <aside class="notes">
-        <p><b>About 40 s.</b> Every ML step needs text turned into numbers. The live site uses sentence embeddings. For the classifier I chose TF-IDF: each paper becomes weights over words and two-word phrases. It's fast, it's reproducible on a laptop, and I can show exactly which words pushed a prediction. Compared with Word2Vec or GloVe, which give one vector per word, the site's bge model is a small BERT-style transformer that gives one vector for the whole paper. I did not re-embed anything for this project; the embeddings stay in my local Postgres database.</p>
+        <p><b>About 40 s.</b> Every ML step needs text turned into numbers. The live site uses sentence embeddings. For the classifier I chose TF-IDF: each paper becomes weights over words and two-word phrases. The code excerpt shows the same settings used by the shared helper: English stop words, single words and pairs, and a vocabulary capped at 200,000 terms. It's fast, reproducible on a laptop, and I can show which words pushed a prediction. Compared with Word2Vec or GloVe, which give one vector per word, the site's bge model gives one vector for the whole paper. I did not re-embed anything for this project.</p>
       </aside>
     </article>
     <article class="step" data-step="classify">
@@ -165,8 +176,15 @@
       <p class="eyebrow">Features and target</p>
       <h2>A long tail of 38 classes</h2>
       <p><b>Feature</b>: title plus abstract text. <b>Target</b>: the primary arXiv category. The largest class, information theory, has about <b>33 times</b> as many papers as the smallest one I kept. I dropped two categories with fewer than 300 papers, leaving <b>96,910</b> arXiv papers.</p>
+      <details class="code-snippet">
+        <summary>Notebook · select labelled training papers</summary>
+        <pre><code>df = load_clean()
+arx = df[df.source == "arxiv"]
+print(f"clean papers: {len(df):,}")
+print(f"arXiv papers: {len(arx):,}")</code></pre>
+      </details>
       <aside class="notes">
-        <p><b>About 40 s.</b> The feature is the title plus abstract. The target is the primary category, which only arXiv papers have, so the model trains on arXiv papers. The classes are very imbalanced. I dropped two categories with under 300 papers, operating systems and general literature, because there isn't enough to learn or test them reliably. 96,910 papers remain.</p>
+        <p><b>About 40 s.</b> The feature is the title plus abstract. The target is the primary category, which only arXiv papers have, so the model trains on arXiv papers. The code excerpt is from the notebook's data exploration: it loads the cleaned table and selects the arXiv-labeled subset. The classes are very imbalanced. I dropped two categories with under 300 papers, operating systems and general literature, because there isn't enough to learn or test them reliably. 96,910 papers remain.</p>
       </aside>
     </article>
     <article class="step" data-step="multi">
@@ -328,7 +346,14 @@
     <p class="eyebrow">Demo</p>
     <h2>Try it: classify a paper in your browser</h2>
     <p>Paste a title and abstract. A compact copy of the model (<span data-k="compact.features" data-f="int">20,000</span> features, test accuracy <span data-k="compact.test_metrics.accuracy" data-f="pct">—</span>) runs right here, then the page asks the live Research Discovery Network for matching subtopics, related papers and a research-gap estimate.</p>
-    <aside class="notes"><p><b>About 90 s.</b> This is the demo. I'll paste an abstract. The model runs in the browser, with no server, and shows its top five fields with probabilities, plus the words that pushed it towards its top choice. Then the page connects to my live site: it pulls the subtopics for the predicted field, related papers, and the site's research-gap score for the query. If the site is asleep or blocks the request, it falls back to a saved snapshot and says so.</p></aside>
+    <details class="code-snippet">
+      <summary>Notebook · predict the top three fields</summary>
+      <pre><code>p = model.predict_proba(
+    [paper_text(title, abstract)]
+)[0]
+top = np.argsort(-p)[:3]</code></pre>
+    </details>
+    <aside class="notes"><p><b>About 90 s.</b> This is the demo. The notebook excerpt shows the same core inference: turn title and abstract into the text representation, get probabilities, and rank the three most likely categories. Here, a compact copy runs in the browser with no server and shows its top five fields plus the words behind the top choice. Then the page connects to my live site for subtopics, related papers, and a research-gap estimate. If the site is asleep or blocks the request, it falls back to a saved snapshot and says so.</p></aside>
   </div>
   <div class="try-grid">
     <div class="try-input">
